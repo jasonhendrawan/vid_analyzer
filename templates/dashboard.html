@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Dashboard</h1>
+  <p class="page-subtitle">Overview of your Valorant clip speech analysis</p>
+</div>
+
+<!-- ─── Stats Row ─── -->
+<div class="stats-grid" id="stats-grid">
+  <div class="glass-card stat-card skeleton" id="stat-total-clips">
+    <div class="card-header">
+      <span class="card-title">Total Clips</span>
+      <span class="card-icon card-icon--cyan">🎬</span>
+    </div>
+    <div class="stat-value" id="stat-total-clips-value">—</div>
+    <div class="stat-label">clips processed</div>
+  </div>
+
+  <div class="glass-card stat-card skeleton" id="stat-keywords-found">
+    <div class="card-header">
+      <span class="card-title">Keywords Found</span>
+      <span class="card-icon card-icon--magenta">🔑</span>
+    </div>
+    <div class="stat-value" id="stat-keywords-found-value">—</div>
+    <div class="stat-label">total keyword matches</div>
+  </div>
+
+  <div class="glass-card stat-card skeleton" id="stat-most-used">
+    <div class="card-header">
+      <span class="card-title">Most Used Phrase</span>
+      <span class="card-icon card-icon--success">🏆</span>
+    </div>
+    <div class="stat-value" id="stat-most-used-value" style="font-size:20px;">—</div>
+    <div class="stat-label">top keyword</div>
+  </div>
+
+  <div class="glass-card stat-card skeleton" id="stat-processing-status">
+    <div class="card-header">
+      <span class="card-title">Status</span>
+      <span class="card-icon card-icon--warning">⚡</span>
+    </div>
+    <div class="stat-value" id="stat-processing-status-value" style="font-size:20px;">—</div>
+    <div class="stat-label" id="stat-processing-status-label">system status</div>
+  </div>
+</div>
+
+<!-- ─── Charts ─── -->
+<div class="charts-grid section">
+  <div class="glass-card glass-card--no-hover" id="chart-words-card">
+    <div class="card-header">
+      <span class="card-title">Top Words</span>
+    </div>
+    <div class="chart-container">
+      <canvas id="chart-top-words"></canvas>
+    </div>
+  </div>
+
+  <div class="glass-card glass-card--no-hover" id="chart-keywords-card">
+    <div class="card-header">
+      <span class="card-title">Keyword Distribution</span>
+    </div>
+    <div class="chart-container">
+      <canvas id="chart-keyword-dist"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Recent Matches ─── -->
+<div class="section">
+  <div class="section-header">
+    <h2 class="section-title">Recent Matches</h2>
+  </div>
+  <div id="recent-matches-container">
+    <div class="empty-state" id="recent-matches-empty">
+      <div class="empty-state-icon">🎯</div>
+      <div class="empty-state-title">No matches yet</div>
+      <div class="empty-state-text">Process some clips to see keyword matches here.</div>
+      <a href="/processing" class="btn btn-primary" style="margin-top:16px;">Start Processing</a>
+    </div>
+    <div class="recent-matches-list" id="recent-matches-list"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

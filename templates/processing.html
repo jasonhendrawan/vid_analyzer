@@ -1,0 +1,295 @@
+{% extends "base.html" %}
+{% block title %}Processing{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Processing Center</h1>
+  <p class="page-subtitle">Analyze your Valorant clips for speech and keyword detection</p>
+</div>
+
+<!-- ─── Controls ─── -->
+<div class="processing-controls">
+  <div class="glass-card glass-card--no-hover" id="processing-controls-card">
+    <div class="card-header">
+      <span class="card-title">Configuration</span>
+      <span class="card-icon card-icon--cyan">📁</span>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="folder-path-input">Clips Folder Path</label>
+      <input
+        type="text"
+        class="form-input"
+        id="folder-path-input"
+        placeholder="e.g. D:\Clips\Valorant"
+        autocomplete="off"
+      >
+    </div>
+
+    <button
+      class="btn btn-primary btn-lg btn-glow"
+      id="start-processing-btn"
+      style="width:100%;"
+    >
+      <span>⚡</span>
+      <span>Start Processing</span>
+    </button>
+  </div>
+</div>
+
+<!-- ─── Progress Section ─── -->
+<div class="processing-controls" style="margin-top:32px;">
+  <div class="glass-card glass-card--no-hover hidden" id="processing-progress-card">
+    <div class="card-header">
+      <span class="card-title">Processing Progress</span>
+      <div class="loading-spinner" id="processing-spinner"></div>
+    </div>
+
+    <div class="processing-file-current" id="processing-current-file">
+      Current file: <span>—</span>
+    </div>
+
+    <div class="processing-counter" id="processing-counter">
+      Processing <strong>0</strong> / <strong>0</strong> clips
+    </div>
+
+    <div class="progress-wrapper">
+      <div class="progress-header">
+        <span class="progress-label">Progress</span>
+        <span class="progress-value" id="processing-progress-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="processing-progress-fill" style="width:0%;"></div>
+      </div>
+    </div>
+
+    <div class="processing-elapsed" id="processing-elapsed">
+      Elapsed: <span>0s</span>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Results Summary ─── -->
+<div class="processing-controls" style="margin-top:32px;">
+  <div class="glass-card glass-card--no-hover hidden" id="processing-results-card">
+    <div class="card-header">
+      <span class="card-title">Results Summary</span>
+      <span class="card-icon card-icon--success">✅</span>
+    </div>
+
+    <div class="results-summary">
+      <div class="result-item glass-card">
+        <div class="result-count result-count--total" id="result-total">0</div>
+        <div class="result-label">Total Processed</div>
+      </div>
+      <div class="result-item glass-card">
+        <div class="result-count result-count--success" id="result-succeeded">0</div>
+        <div class="result-label">Succeeded</div>
+      </div>
+      <div class="result-item glass-card">
+        <div class="result-count result-count--failed" id="result-failed">0</div>
+        <div class="result-label">Failed</div>
+      </div>
+    </div>
+
+    <a href="/" class="btn btn-primary" style="width:100%;">
+      <span>📊</span>
+      <span>View Dashboard Results</span>
+    </a>
+
+    <!-- Error Log -->
+    <div class="error-log" id="error-log-section" style="margin-top:24px;">
+      <button class="error-log-toggle" id="error-log-toggle">
+        <span class="chevron">▶</span>
+        <span>Error Log (<span id="error-log-count">0</span> errors)</span>
+      </button>
+      <div class="error-log-list" id="error-log-list"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  'use strict';
+
+  // ── DOM References ──
+  const folderInput     = document.getElementById('folder-path-input');
+  const startBtn        = document.getElementById('start-processing-btn');
+  const progressCard    = document.getElementById('processing-progress-card');
+  const resultsCard     = document.getElementById('processing-results-card');
+  const currentFileEl   = document.getElementById('processing-current-file').querySelector('span');
+  const counterEl       = document.getElementById('processing-counter');
+  const progressPct     = document.getElementById('processing-progress-pct');
+  const progressFill    = document.getElementById('processing-progress-fill');
+  const elapsedEl       = document.getElementById('processing-elapsed').querySelector('span');
+  const spinnerEl       = document.getElementById('processing-spinner');
+  const resultTotal     = document.getElementById('result-total');
+  const resultSucceeded = document.getElementById('result-succeeded');
+  const resultFailed    = document.getElementById('result-failed');
+  const errorLogToggle  = document.getElementById('error-log-toggle');
+  const errorLogList    = document.getElementById('error-log-list');
+  const errorLogCount   = document.getElementById('error-log-count');
+  const errorLogSection = document.getElementById('error-log-section');
+
+  let pollInterval = null;
+  let startTime    = null;
+  let elapsedTimer = null;
+
+  // ── Start Processing ──
+  startBtn.addEventListener('click', async () => {
+    const folderPath = folderInput.value.trim();
+    if (!folderPath) {
+      folderInput.style.borderColor = 'var(--accent-magenta)';
+      folderInput.focus();
+      setTimeout(() => { folderInput.style.borderColor = ''; }, 2000);
+      return;
+    }
+
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<div class="loading-spinner"></div><span>Starting…</span>';
+
+    try {
+      const res = await fetch('/api/process/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folder_path: folderPath }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to start processing');
+      }
+
+      // Show progress card
+      progressCard.classList.remove('hidden');
+      resultsCard.classList.add('hidden');
+      startTime = Date.now();
+      startElapsedTimer();
+      startPolling();
+    } catch (err) {
+      alert('Error: ' + err.message);
+      resetStartBtn();
+    }
+  });
+
+  // ── Poll Status ──
+  function startPolling() {
+    pollInterval = setInterval(pollStatus, 2000);
+    pollStatus(); // Immediate first poll
+  }
+
+  async function pollStatus() {
+    try {
+      const res = await fetch('/api/process/status');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      const current   = data.current || 0;
+      const total     = data.total || 0;
+      const pct       = total > 0 ? Math.round((current / total) * 100) : 0;
+      const status    = data.status || 'idle';
+      const curFile   = data.current_file || '—';
+      const succeeded = data.succeeded || 0;
+      const failed    = data.failed || 0;
+      const errors    = data.errors || [];
+
+      // Update progress UI
+      currentFileEl.textContent = curFile;
+      counterEl.innerHTML = `Processing <strong>${current}</strong> / <strong>${total}</strong> clips`;
+      progressPct.textContent = pct + '%';
+      progressFill.style.width = pct + '%';
+
+      if (status === 'completed' || status === 'idle') {
+        // Stop polling
+        clearInterval(pollInterval);
+        pollInterval = null;
+        stopElapsedTimer();
+
+        // Hide progress spinner
+        spinnerEl.style.display = 'none';
+
+        // Show results
+        progressCard.classList.add('hidden');
+        resultsCard.classList.remove('hidden');
+        resultTotal.textContent     = current || total;
+        resultSucceeded.textContent = succeeded;
+        resultFailed.textContent    = failed;
+
+        // Populate error log
+        if (errors.length > 0) {
+          errorLogSection.style.display = 'block';
+          errorLogCount.textContent = errors.length;
+          errorLogList.innerHTML = errors.map(e => `
+            <div class="error-log-item">
+              <span class="error-log-file">${escapeHtml(e.file || 'Unknown')}</span>
+              <span class="error-log-message">${escapeHtml(e.message || e.error || 'Unknown error')}</span>
+            </div>
+          `).join('');
+        } else {
+          errorLogSection.style.display = failed > 0 ? 'block' : 'none';
+          errorLogCount.textContent = '0';
+        }
+
+        resetStartBtn();
+      }
+    } catch (err) {
+      console.error('Poll error:', err);
+    }
+  }
+
+  // ── Elapsed Timer ──
+  function startElapsedTimer() {
+    elapsedTimer = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const mins = Math.floor(elapsed / 60);
+      const secs = elapsed % 60;
+      elapsedEl.textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+    }, 1000);
+  }
+
+  function stopElapsedTimer() {
+    clearInterval(elapsedTimer);
+    elapsedTimer = null;
+  }
+
+  // ── Error Log Toggle ──
+  errorLogToggle.addEventListener('click', () => {
+    errorLogToggle.classList.toggle('expanded');
+    errorLogList.classList.toggle('expanded');
+  });
+
+  // ── Helpers ──
+  function resetStartBtn() {
+    startBtn.disabled = false;
+    startBtn.innerHTML = '<span>⚡</span><span>Start Processing</span>';
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // ── Check initial status on load ──
+  (async function checkInitial() {
+    try {
+      const res = await fetch('/api/process/status');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.status === 'processing') {
+        progressCard.classList.remove('hidden');
+        startTime = Date.now();
+        startElapsedTimer();
+        startPolling();
+        startBtn.disabled = true;
+        startBtn.innerHTML = '<div class="loading-spinner"></div><span>Processing…</span>';
+      }
+    } catch (e) {
+      // Silently ignore — server may not be ready
+    }
+  })();
+})();
+</script>
+{% endblock %}

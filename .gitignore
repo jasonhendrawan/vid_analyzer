@@ -2,6 +2,7 @@
 node_modules/
 venv/
 __pycache__/
+*.pyc
 
 # Environment
 .env
@@ -22,3 +23,9 @@ build/
 
 # Logs
 *.log
+
+# Project-specific
+data/
+temp_audio/
+clips/
+*.wav

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Clips{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Clips Browser</h1>
+  <p class="page-subtitle">Browse, search, and review all analyzed clips</p>
+</div>
+
+<!-- ─── Search Bar ─── -->
+<div class="section">
+  <div class="search-wrapper">
+    <span class="search-icon">🔍</span>
+    <input
+      type="text"
+      class="form-input"
+      id="clips-search-input"
+      placeholder="Search clips by filename, keyword, or transcription…"
+      autocomplete="off"
+    >
+  </div>
+</div>
+
+<!-- ─── Filter Chips ─── -->
+<div class="filter-chips" id="filter-chips">
+  <button class="chip active" data-keyword="all" id="filter-chip-all">All</button>
+  <button class="chip" data-keyword="im the goat" id="filter-chip-goat">im the goat</button>
+  <button class="chip" data-keyword="im the best" id="filter-chip-best">im the best</button>
+  <button class="chip" data-keyword="kalma" id="filter-chip-kalma">kalma</button>
+  <button class="chip" data-keyword="im him" id="filter-chip-him">im him</button>
+</div>
+
+<!-- ─── Clips Grid ─── -->
+<div id="clips-container">
+  <!-- Loading skeletons -->
+  <div class="clips-grid" id="clips-skeleton">
+    <div class="glass-card skeleton" style="height:180px;"></div>
+    <div class="glass-card skeleton" style="height:180px;"></div>
+    <div class="glass-card skeleton" style="height:180px;"></div>
+    <div class="glass-card skeleton" style="height:180px;"></div>
+    <div class="glass-card skeleton" style="height:180px;"></div>
+    <div class="glass-card skeleton" style="height:180px;"></div>
+  </div>
+
+  <!-- Actual clip cards -->
+  <div class="clips-grid" id="clips-grid" style="display:none;"></div>
+
+  <!-- Empty state -->
+  <div class="empty-state hidden" id="clips-empty-state">
+    <div class="empty-state-icon">🎬</div>
+    <div class="empty-state-title">No clips found</div>
+    <div class="empty-state-text" id="clips-empty-text">No clips processed yet — go to Processing to get started!</div>
+    <a href="/processing" class="btn btn-primary" id="clips-empty-cta" style="margin-top:16px;">Start Processing</a>
+  </div>
+</div>
+
+<!-- ─── Pagination / Load More ─── -->
+<div class="section" style="text-align:center;margin-top:24px;">
+  <button class="btn btn-secondary hidden" id="clips-load-more">Load More Clips</button>
+</div>
+
+<!-- ─── Clip Detail Modal ─── -->
+<div class="modal-overlay" id="clip-detail-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title" id="modal-clip-title">Clip Details</h3>
+      <button class="modal-close" id="modal-close-btn" aria-label="Close modal">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Video Player -->
+      <div class="video-container" id="modal-video-container">
+        <video
+          id="modal-video-player"
+          controls
+          preload="metadata"
+        >
+          <source id="modal-video-source" src="" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+
+      <!-- Clip Meta -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;" id="modal-clip-tags"></div>
+
+      <!-- Transcription -->
+      <div class="transcription-section">
+        <h4 class="transcription-title">Transcription</h4>
+        <div class="transcription-text" id="modal-transcription">
+          <span class="empty-state-text">No transcription available.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/clips.js') }}"></script>
+{% endblock %}
